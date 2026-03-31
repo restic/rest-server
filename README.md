@@ -196,6 +196,83 @@ This repository contains an example full stack Docker Compose setup with a Grafa
 
 Rest-server supports making repositories accessible to the filesystem group by setting the `--group-accessible-repos` option. Note that permissions of existing files are not modified. To allow the group to read and write file, use a umask of `007`. To only grant read access use `027`. To make an existing repository group-accessible, use `chmod -R g+rwX /path/to/repo`.
 
+## Per-User and Per-Repo Quotas
+
+When running rest-server with multiple users or repositories you may want to limit how much space each individual user or repository can consume. The `--quota-file` flag enables file-based per-user and per-repo size limits.
+
+### Quota file format
+
+The quota file uses a simple line-based format:
+
+```
+# Lines starting with # are comments; blank lines are ignored.
+
+# Default limits applied to any user/repo without a specific entry
+default:user  50G
+default:repo  25G
+
+# Per-user limits (total across all repos owned by that user)
+user:alice    200G
+user:bob      100G
+user:intern   5G
+
+# Per-repo limits (specific repo path)
+repo:alice/photos     100G
+repo:alice/desktop    80G
+repo:ci-bot/nightly   50G
+```
+
+**Size suffixes:** `K` (KiB), `M` (MiB), `G` (GiB), `T` (TiB). Plain integers are bytes.
+
+**Key types:**
+| Type | Format | Meaning |
+|------|--------|---------|
+| `user:<name>` | `user:alice 200G` | Total limit for all repos owned by `alice` |
+| `repo:<path>` | `repo:alice/laptop 20G` | Limit for the specific repo `alice/laptop` |
+| `default:user` | `default:user 50G` | Fallback user limit when no specific entry exists |
+| `default:repo` | `default:repo 25G` | Fallback repo limit when no specific entry exists |
+
+### Enabling per-user/per-repo quotas
+
+```sh
+rest-server --path /srv/restic --quota-file /etc/rest-server/quota.conf
+```
+
+At startup, rest-server tallies existing on-disk usage and initializes counters for each user and repo it finds. Usage counters are updated on every write and delete.
+
+### How limits interact
+
+Both user and repo limits can apply simultaneously. A write is allowed only if it passes **all** active checks:
+
+1. Global size limit (`--max-size`)
+2. Per-user quota (`user:<name>` or `default:user`)
+3. Per-repo quota (`repo:<path>` or `default:repo`)
+
+If a user `alice` has a 50 GiB total limit and a specific repo `alice/laptop` has a 20 GiB limit, a write to that repo will be rejected as soon as either threshold is exceeded.
+
+All rejected writes return **HTTP 507 Insufficient Storage**.
+
+### Hot-reloading
+
+Send `SIGHUP` to the rest-server process to reload the quota file without restarting:
+
+```sh
+kill -HUP $(pidof rest-server)
+```
+
+Limits are updated immediately; usage counters are preserved across reloads.
+
+### Prometheus metrics
+
+When `--prometheus` is enabled, four additional gauges are exported per user and per repo:
+
+| Metric | Labels | Description |
+|--------|--------|-------------|
+| `rest_server_user_quota_used_bytes` | `user` | Current space used in bytes |
+| `rest_server_user_quota_limit_bytes` | `user` | Configured limit in bytes (0 = no limit) |
+| `rest_server_repo_quota_used_bytes` | `repo` | Current space used in bytes |
+| `rest_server_repo_quota_limit_bytes` | `repo` | Configured limit in bytes (0 = no limit) |
+
 ## Why use Rest Server?
 
 Compared to the SFTP backend, the REST backend has better performance, especially so if you can skip additional crypto overhead by using plain HTTP transport (restic already properly encrypts all data it sends, so using HTTPS is mostly about authentication).
