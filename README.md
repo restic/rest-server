@@ -196,6 +196,34 @@ This repository contains an example full stack Docker Compose setup with a Grafa
 
 Rest-server supports making repositories accessible to the filesystem group by setting the `--group-accessible-repos` option. Note that permissions of existing files are not modified. To allow the group to read and write file, use a umask of `007`. To only grant read access use `027`. To make an existing repository group-accessible, use `chmod -R g+rwX /path/to/repo`.
 
+## Disk Space Reservation
+
+When the underlying filesystem fills up completely, restic clients can no longer create lock files, causing backups to hang or fail with confusing errors. Rest Server can reserve a minimum amount of free disk space exclusively for lock file writes, so that lock operations always succeed even when the disk is nearly full.
+
+The reservation is controlled with the `--disk-reserve` flag (default: **100 MiB**):
+
+```sh
+# Reserve 200 MiB for lock files (non-lock writes rejected below this threshold)
+rest-server --path /data --disk-reserve $((200 * 1024 * 1024))
+
+# Disable the reservation entirely
+rest-server --path /data --disk-reserve 0
+```
+
+When free space drops below the configured threshold:
+
+- **Lock file writes** (`/locks/…`) are **always allowed** — lock files are tiny (a few hundred bytes) and are essential for safe concurrent access.
+- **All other writes** (data, index, snapshots, keys, config) are **rejected with HTTP 507 Insufficient Storage**.
+
+The free-space check uses a short cache (refreshed every 5 seconds) to avoid a `statfs` call on every request. When Prometheus metrics are enabled, two additional gauges are exported:
+
+| Metric | Description |
+|--------|-------------|
+| `rest_server_disk_free_bytes` | Current free disk space in bytes on the data volume |
+| `rest_server_disk_reserve_active` | `1` when the reserve is blocking non-lock writes, `0` otherwise |
+
+The disk reservation and `--max-size` quota are independent and complementary: `--max-size` limits one repository's tracked size, while `--disk-reserve` guards against the filesystem filling up from any cause.
+
 ## Why use Rest Server?
 
 Compared to the SFTP backend, the REST backend has better performance, especially so if you can skip additional crypto overhead by using plain HTTP transport (restic already properly encrypts all data it sends, so using HTTPS is mostly about authentication).
