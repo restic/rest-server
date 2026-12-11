@@ -36,6 +36,7 @@ type Options struct {
 
 	BlobMetricFunc BlobMetricFunc
 	QuotaManager   *quota.Manager
+	DiskReserve    *quota.DiskReserve
 	FsyncWarning   *sync.Once
 
 	// If set makes files group accessible
@@ -302,6 +303,15 @@ func (h *Handler) saveConfig(w http.ResponseWriter, r *http.Request) {
 	if h.opt.Debug {
 		log.Println("saveConfig()")
 	}
+
+	// Check disk reserve before writing the config.
+	if h.opt.DiskReserve != nil {
+		if allowed, code := h.opt.DiskReserve.AllowWrite("config"); !allowed {
+			httpDefaultError(w, code)
+			return
+		}
+	}
+
 	cfg := h.getSubPath("config")
 
 	f, err := os.OpenFile(cfg, os.O_CREATE|os.O_WRONLY|os.O_EXCL, h.opt.fileMode)
@@ -562,6 +572,15 @@ func (h *Handler) saveBlob(w http.ResponseWriter, r *http.Request) {
 			"cannot determine object type or id: %s", r.URL.Path))
 		return
 	}
+
+	// Check disk reserve before any file I/O.
+	if h.opt.DiskReserve != nil {
+		if allowed, code := h.opt.DiskReserve.AllowWrite(objectType); !allowed {
+			httpDefaultError(w, code)
+			return
+		}
+	}
+
 	path := h.getObjectPath(objectType, objectID)
 
 	_, err := os.Stat(path)
