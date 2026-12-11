@@ -108,6 +108,19 @@ func NewHandler(server *Server) (http.Handler, error) {
 		log.Printf("Quota initialized, currently using %.2f GiB", float64(qm.SpaceUsed())/GiB)
 	}
 
+	if server.QuotaFile != "" {
+		log.Printf("Loading per-user/per-repo quota configuration from %s", server.QuotaFile)
+		mm, err := quota.NewMultiManager(server.Path, server.QuotaFile)
+		if err != nil {
+			return nil, fmt.Errorf("failed to load quota config: %w", err)
+		}
+		server.multiQuotaManager = mm
+		log.Printf("Per-user/per-repo quotas enabled")
+		if server.Prometheus {
+			mm.MetricsHook = updateQuotaMetrics
+		}
+	}
+
 	mux := http.NewServeMux()
 	if server.Prometheus {
 		if server.PrometheusNoAuth {

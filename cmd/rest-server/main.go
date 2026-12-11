@@ -75,6 +75,8 @@ func newRestServerApp() *restServerApp {
 	flags.BoolVar(&rv.Server.PrometheusNoAuth, "prometheus-no-auth", rv.Server.PrometheusNoAuth, "disable auth for Prometheus /metrics endpoint")
 	flags.BoolVar(&rv.Server.GroupAccessibleRepos, "group-accessible-repos", rv.Server.GroupAccessibleRepos, "let filesystem group be able to access repo files")
 	flags.BoolVar(&rv.Server.ProxyHeaders, "proxy-headers", rv.Server.ProxyHeaders, "trust proxy headers such as X-Forwarded-For (use when running behind a reverse proxy)")
+	flags.StringVar(&rv.Server.QuotaFile, "quota-file", rv.Server.QuotaFile,
+		"path to quota configuration file for per-user/per-repo limits (default: disabled)")
 
 	return rv
 }
