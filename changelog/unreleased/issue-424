@@ -1,0 +1,10 @@
+Bugfix: Include timezone data in release Docker images
+
+Since rest-server 0.15.0, the `TZ` environment variable should set the
+timezone of the Docker container. The published release images did not
+include timezone data though, so `TZ` had no effect and the container stayed
+in UTC. The release images now include timezone data as well.
+
+https://github.com/restic/rest-server/issues/424
+https://github.com/restic/rest-server/pull/425
+https://github.com/restic/rest-server/pull/388
