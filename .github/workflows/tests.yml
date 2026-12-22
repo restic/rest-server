@@ -37,6 +37,7 @@ jobs:
 
     name: ${{ matrix.job_name }} Go ${{ matrix.go }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
 
     env:
       GOPROXY: https://proxy.golang.org
@@ -72,6 +73,7 @@ jobs:
   lint:
     name: lint
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       # allow annotating code in the PR
@@ -112,6 +114,7 @@ jobs:
       contents: none
 
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Decide whether the needed jobs succeeded or failed
         uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
