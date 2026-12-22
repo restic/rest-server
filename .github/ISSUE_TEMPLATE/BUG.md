@@ -8,7 +8,7 @@ about: Report a problem with rest-server to help us resolve it and improve
 Welcome! - We kindly ask that you:
 
   1. Use the forum if you have a question rather than a bug or feature request.
-  2. Review the [AI Policy](../../AI_POLICY.md) if you use any form of AI support.
+  2. Review the [AI Policy](AI_POLICY.md) if you use any form of AI support.
   3. Fill out the issue template below - not doing so needs a good reason.
 
 The forum is at https://forum.restic.net and is a better place for questions
@@ -37,11 +37,9 @@ This section should include at least:
  * The complete command line and any environment variables you used to
    configure rest-server. Make sure to replace sensitive values!
 
- * The output of the commands, what rest-server prints gives may give us much
-   information to diagnose the problem!
+ * The output of the commands – what rest-server prints often provides a clue.
 
- * The more time you spend describing an easy way to reproduce the behavior (if
-   this is possible), the easier it is for the project developers to fix it!
+ * Clear and concise steps describing how to reproduce the behavior (if possible).
 -->
 
 <!--

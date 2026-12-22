@@ -8,7 +8,7 @@ about: Suggest a new feature or enhancement for rest-server
 Welcome! - We kindly ask that you:
 
   1. Use the forum if you have a question rather than a bug or feature request.
-  2. Review the [AI Policy](../../AI_POLICY.md) if you use any form of AI support.
+  2. Review the [AI Policy](AI_POLICY.md) if you use any form of AI support.
   3. Fill out the issue template below - not doing so needs a good reason.
 
 The forum is at https://forum.restic.net and is a better place for questions
@@ -46,7 +46,7 @@ What are you trying to do? What problem would this solve?
 ---------------------------------------------------------
 
 <!--
-This section should contain a brief description what you're trying to do, which
+This section should contain a brief description of what you're trying to do, which
 would be possible after implementing the new feature.
 -->
 
