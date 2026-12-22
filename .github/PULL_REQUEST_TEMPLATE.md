@@ -9,6 +9,8 @@ What does this PR change? What problem does it solve?
 
 <!--
 Describe the changes and their purpose here, as detailed as needed.
+
+AI Usage: name AI tools used (name and purpose), if any.
 -->
 
 Was the change previously discussed in an issue or on the forum?
@@ -30,6 +32,7 @@ your time and add more commits. If you're done and ready for review, please
 check the last box. Enable a checkbox by replacing [ ] with [x].
 
 Please always follow these steps:
+- Read the [AI policy](https://github.com/restic/rest-server/blob/master/AI_POLICY.md).
 - Enable [maintainer edits](https://help.github.com/en/github/collaborating-with-issues-and-pull-requests/allowing-changes-to-a-pull-request-branch-created-from-a-fork).
 - Run `gofmt` on the code in all commits.
 - Format all commit messages in the same style as [the other commits in the repository](https://github.com/restic/restic/blob/master/CONTRIBUTING.md#git-commits).

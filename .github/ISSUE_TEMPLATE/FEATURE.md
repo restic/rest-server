@@ -7,15 +7,14 @@ about: Suggest a new feature or enhancement for rest-server
 
 Welcome! - We kindly ask that you:
 
-  1. Fill out the issue template below - not doing so needs a good reason.
-  2. Use the forum if you have a question rather than a bug or feature request.
+  1. Use the forum if you have a question rather than a bug or feature request.
+  2. Review the [AI Policy](../../AI_POLICY.md) if you use any form of AI support.
+  3. Fill out the issue template below - not doing so needs a good reason.
 
-The forum is at: https://forum.restic.net
-
-The forum is a better place for questions about rest-server or general suggestions
-and topics, e.g. usage or documentation questions! This issue tracker is mainly
-for tracking bugs and feature requests directly relating to the development of
-the software itself, rather than the project.
+The forum is at https://forum.restic.net and is a better place for questions
+about rest-server or general suggestions and topics, e.g. usage or documentation
+questions! This issue tracker is mainly for tracking bugs and feature requests
+directly relating to the development of the software itself.
 
 Thanks for understanding, and for contributing to the project!
 
@@ -36,6 +35,10 @@ What should rest-server do differently? Which functionality do you think we shou
 
 <!--
 Please describe the feature you'd like us to add here.
+-->
+
+<!--
+AI Usage: name AI tools used (name and purpose), if any.
 -->
 
 
