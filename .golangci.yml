@@ -23,8 +23,24 @@ linters:
     - staticcheck
     # find unused variables, functions, structs, types, etc.
     - unused
+  settings:
+    staticcheck:
+      checks:
+        # default
+        - "all"
+        - "-ST1000"
+        - "-ST1003"
+        - "-ST1016"
+        - "-ST1020"
+        - "-ST1021"
+        - "-ST1022"
+        # extra disables
+        - "-QF1008" # don't warn about specifying name of embedded field on access
   exclusions:
     rules:
+      # revive: ignore unused parameters in tests
+      - path: (_test\.go|testing\.go)
+        text: "unused-parameter:"
       - path: (.+)\.go$
         text: exported (function|method|var|type|const) .* should have comment or be unexported
       - path: (.+)\.go$
