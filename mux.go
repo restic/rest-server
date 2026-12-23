@@ -108,6 +108,22 @@ func NewHandler(server *Server) (http.Handler, error) {
 		log.Printf("Quota initialized, currently using %.2f GiB", float64(qm.SpaceUsed())/GiB)
 	}
 
+	if server.DiskReserveSize > 0 {
+		server.diskReserve = quota.NewDiskReserve(server.Path, server.DiskReserveSize)
+		log.Printf("Disk reserve enabled: %.0f MiB reserved for lock files",
+			float64(server.DiskReserveSize)/(1024*1024))
+		if server.Prometheus {
+			server.diskReserve.MetricsHook = func(freeBytes int64, reserveActive bool) {
+				metricDiskFreeBytes.Set(float64(freeBytes))
+				if reserveActive {
+					metricDiskReserveActive.Set(1)
+				} else {
+					metricDiskReserveActive.Set(0)
+				}
+			}
+		}
+	}
+
 	mux := http.NewServeMux()
 	if server.Prometheus {
 		if server.PrometheusNoAuth {

@@ -75,6 +75,8 @@ func newRestServerApp() *restServerApp {
 	flags.BoolVar(&rv.Server.PrometheusNoAuth, "prometheus-no-auth", rv.Server.PrometheusNoAuth, "disable auth for Prometheus /metrics endpoint")
 	flags.BoolVar(&rv.Server.GroupAccessibleRepos, "group-accessible-repos", rv.Server.GroupAccessibleRepos, "let filesystem group be able to access repo files")
 	flags.BoolVar(&rv.Server.ProxyHeaders, "proxy-headers", rv.Server.ProxyHeaders, "trust proxy headers such as X-Forwarded-For (use when running behind a reverse proxy)")
+	flags.Int64Var(&rv.Server.DiskReserveSize, "disk-reserve", 100*1024*1024,
+		"minimum free disk space in bytes to reserve for lock files; non-lock writes are rejected when free space drops below this (0 to disable, default 100 MiB)")
 
 	return rv
 }

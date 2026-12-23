@@ -57,6 +57,16 @@ var metricBlobDeleteBytesTotal = prometheus.NewCounterVec(
 	metricLabelList,
 )
 
+var metricDiskFreeBytes = prometheus.NewGauge(prometheus.GaugeOpts{
+	Name: "rest_server_disk_free_bytes",
+	Help: "Free disk space in bytes on the data volume",
+})
+
+var metricDiskReserveActive = prometheus.NewGauge(prometheus.GaugeOpts{
+	Name: "rest_server_disk_reserve_active",
+	Help: "1 if disk reserve is currently blocking non-lock writes, 0 otherwise",
+})
+
 // makeBlobMetricFunc creates a metrics callback function that increments the
 // Prometheus metrics.
 func makeBlobMetricFunc(username string, folderPath []string) repo.BlobMetricFunc {
@@ -89,4 +99,6 @@ func init() {
 	prometheus.MustRegister(metricBlobReadBytesTotal)
 	prometheus.MustRegister(metricBlobDeleteTotal)
 	prometheus.MustRegister(metricBlobDeleteBytesTotal)
+	prometheus.MustRegister(metricDiskFreeBytes)
+	prometheus.MustRegister(metricDiskReserveActive)
 }
