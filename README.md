@@ -94,7 +94,7 @@ There's an example [systemd service file](https://github.com/restic/rest-server/
 
 ### Docker
 
-Rest Server works well inside a container, images are [published to Docker Hub](https://hub.docker.com/r/restic/rest-server). 
+Rest Server works well inside a container, images are [published to Docker Hub](https://hub.docker.com/r/restic/rest-server) and to the GitHub Container Registry as `ghcr.io/restic/rest-server`. 
 
 #### Start server
 
