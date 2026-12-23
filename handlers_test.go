@@ -138,6 +138,17 @@ func createOverwriteDeleteSeq(t testing.TB, path string, data string) []TestRequ
 				wantBody(data),
 			},
 		},
+	)
+
+	if !strings.HasSuffix(path, "/config") {
+		req = append(req, TestRequest{
+			// retrying an upload with identical content must succeed
+			req:  newRequest(t, "POST", path, strings.NewReader(data)),
+			want: []wantFunc{wantCode(http.StatusOK)},
+		})
+	}
+
+	req = append(req,
 		TestRequest{
 			req:  newRequest(t, "POST", path, strings.NewReader(data+"other stuff")),
 			want: []wantFunc{wantCode(http.StatusForbidden)},

@@ -566,6 +566,15 @@ func (h *Handler) saveBlob(w http.ResponseWriter, r *http.Request) {
 
 	_, err := os.Stat(path)
 	if err == nil {
+		// Accept the retry of an upload that already succeeded if the content
+		// matches the file name. The existing file is left untouched.
+		if !h.opt.NoVerifyUpload {
+			hasher := sha256.New()
+			if _, err := io.Copy(hasher, r.Body); err == nil &&
+				hex.EncodeToString(hasher.Sum(nil)) == objectID {
+				return
+			}
+		}
 		httpDefaultError(w, http.StatusForbidden)
 		return
 	}
