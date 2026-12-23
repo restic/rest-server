@@ -34,9 +34,15 @@ type Options struct {
 	// makes it easier to debug such errors.
 	PanicOnError bool
 
-	BlobMetricFunc BlobMetricFunc
-	QuotaManager   *quota.Manager
-	FsyncWarning   *sync.Once
+	BlobMetricFunc    BlobMetricFunc
+	QuotaManager      *quota.Manager
+	MultiQuotaManager *quota.MultiManager
+	FsyncWarning      *sync.Once
+
+	// Per-request context for per-user/per-repo quota tracking.
+	// Set by Server.ServeHTTP before creating the Handler.
+	Username string
+	RepoPath string // e.g. "alice/laptop"
 
 	// If set makes files group accessible
 	GroupAccessible bool
@@ -245,13 +251,16 @@ func (h *Handler) sendMetric(objectType string, operation BlobOperation, nBytes 
 
 // needSize tells you if we need the file size for metrics of quota accounting
 func (h *Handler) needSize() bool {
-	return h.opt.BlobMetricFunc != nil || h.opt.QuotaManager != nil
+	return h.opt.BlobMetricFunc != nil || h.opt.QuotaManager != nil || h.opt.MultiQuotaManager != nil
 }
 
 // incrementRepoSpaceUsage increments the repo space usage if quota are enabled
 func (h *Handler) incrementRepoSpaceUsage(by int64) {
 	if h.opt.QuotaManager != nil {
 		h.opt.QuotaManager.IncUsage(by)
+	}
+	if h.opt.MultiQuotaManager != nil {
+		h.opt.MultiQuotaManager.IncUsage(h.opt.Username, h.opt.RepoPath, by)
 	}
 }
 
@@ -562,6 +571,17 @@ func (h *Handler) saveBlob(w http.ResponseWriter, r *http.Request) {
 			"cannot determine object type or id: %s", r.URL.Path))
 		return
 	}
+
+	// Check per-user/per-repo quotas (Content-Length pre-check).
+	if h.opt.MultiQuotaManager != nil {
+		contentLen, _ := strconv.ParseInt(r.Header.Get("Content-Length"), 10, 64)
+		if allowed, code := h.opt.MultiQuotaManager.AllowWrite(
+			h.opt.Username, h.opt.RepoPath, contentLen); !allowed {
+			httpDefaultError(w, code)
+			return
+		}
+	}
+
 	path := h.getObjectPath(objectType, objectID)
 
 	_, err := os.Stat(path)
@@ -601,6 +621,11 @@ func (h *Handler) saveBlob(w http.ResponseWriter, r *http.Request) {
 		}
 		httpDefaultError(w, errCode)
 		return
+	}
+
+	// Wrap with per-user/per-repo streaming quota enforcement.
+	if h.opt.MultiQuotaManager != nil {
+		outFile = h.opt.MultiQuotaManager.WrapWriter(outFile, h.opt.Username, h.opt.RepoPath)
 	}
 
 	var written int64
