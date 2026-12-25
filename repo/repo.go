@@ -433,6 +433,20 @@ type Blob struct {
 	Size int64  `json:"size"`
 }
 
+// appendBlob appends the blob for the directory entry to blobs. Entries that no
+// longer exist are ignored: a finished upload renames its temporary file, and
+// blobs can be deleted at any time.
+func appendBlob(blobs []Blob, entry os.DirEntry) ([]Blob, error) {
+	fi, err := entry.Info()
+	if errors.Is(err, os.ErrNotExist) {
+		return blobs, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return append(blobs, Blob{Name: entry.Name(), Size: fi.Size()}), nil
+}
+
 // listBlobsV2 lists all blobs of a given type, together with their sizes, in an arbitrary order.
 // TODO: unify listBlobsV1 and listBlobsV2
 func (h *Handler) listBlobsV2(w http.ResponseWriter, r *http.Request) {
@@ -469,20 +483,18 @@ func (h *Handler) listBlobsV2(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			for _, f := range subitems {
-				fi, err := f.Info()
+				blobs, err = appendBlob(blobs, f)
 				if err != nil {
 					h.fileAccessError(w, err)
 					return
 				}
-				blobs = append(blobs, Blob{Name: f.Name(), Size: fi.Size()})
 			}
 		} else {
-			fi, err := i.Info()
+			blobs, err = appendBlob(blobs, i)
 			if err != nil {
 				h.fileAccessError(w, err)
 				return
 			}
-			blobs = append(blobs, Blob{Name: i.Name(), Size: fi.Size()})
 		}
 	}
 

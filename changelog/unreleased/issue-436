@@ -1,0 +1,10 @@
+Bugfix: Do not fail to list files if an upload completes at the same time
+
+Listing files returned a "404 Not Found" error if a concurrent upload finished
+or a file was deleted while the list was being created. Restic treats this
+response as an empty directory, so a `backup` could report missing trees and
+upload all data again. Rest-server now skips files that no longer exist when
+creating the list.
+
+https://github.com/restic/rest-server/issues/436
+https://github.com/restic/rest-server/pull/437
