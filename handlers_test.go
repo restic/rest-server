@@ -90,6 +90,16 @@ func wantBody(body string) wantFunc {
 	}
 }
 
+// wantHeader returns a function which checks that the response header name has the given value.
+func wantHeader(name, value string) wantFunc {
+	return func(t testing.TB, res *httptest.ResponseRecorder) {
+		t.Helper()
+		if got := res.Header().Get(name); got != value {
+			t.Errorf("wrong %v header, want %q, got %q", name, value, got)
+		}
+	}
+}
+
 // checkRequest uses f to process the request and runs the checker functions on the result.
 func checkRequest(t testing.TB, f http.HandlerFunc, req *http.Request, want []wantFunc) {
 	t.Helper()
@@ -324,6 +334,65 @@ func TestResticHandler(t *testing.T) {
 				t.Logf("request %v: %v %v", i, seq.req.Method, seq.req.URL.Path)
 				checkRequest(t, mux.ServeHTTP, seq.req, seq.want)
 			}
+		})
+	}
+}
+
+// TestFileContentType checks that files are returned with a fixed content
+// type which does not depend on the file content.
+func TestFileContentType(t *testing.T) {
+	mux, _, _, _, cleanup := createTestHandler(t, &Server{
+		NoAuth:       true,
+		Debug:        true,
+		PanicOnError: true,
+	})
+	defer cleanup()
+
+	// create the repo
+	checkRequest(t, mux.ServeHTTP,
+		newRequest(t, "POST", "/?create=true", nil),
+		[]wantFunc{wantCode(http.StatusOK)})
+
+	// net/http detects this content as text/html
+	data := "<html><body>test file</body></html>\n"
+	dataHash := sha256.Sum256([]byte(data))
+	fileID := hex.EncodeToString(dataHash[:])
+
+	wantHeaders := []wantFunc{
+		wantHeader("Content-Type", "application/octet-stream"),
+		wantHeader("X-Content-Type-Options", "nosniff"),
+	}
+
+	for _, path := range []string{
+		"/config",
+		"/data/" + fileID,
+		"/index/" + fileID,
+		"/keys/" + fileID,
+		"/locks/" + fileID,
+		"/snapshots/" + fileID,
+	} {
+		t.Run(strings.Split(path, "/")[1], func(t *testing.T) {
+			checkRequest(t, mux.ServeHTTP,
+				newRequest(t, "POST", path, strings.NewReader(data)),
+				[]wantFunc{wantCode(http.StatusOK)})
+
+			checkRequest(t, mux.ServeHTTP,
+				newRequest(t, "GET", path, nil),
+				append([]wantFunc{wantCode(http.StatusOK), wantBody(data)}, wantHeaders...))
+
+			checkRequest(t, mux.ServeHTTP,
+				newRequest(t, "HEAD", path, nil),
+				append([]wantFunc{wantCode(http.StatusOK)}, wantHeaders...))
+
+			// the config is always returned as a whole
+			rangeCode, rangeBody := http.StatusPartialContent, data[:6]
+			if path == "/config" {
+				rangeCode, rangeBody = http.StatusOK, data
+			}
+			req := newRequest(t, "GET", path, nil)
+			req.Header.Set("Range", "bytes=0-5")
+			checkRequest(t, mux.ServeHTTP, req,
+				append([]wantFunc{wantCode(rangeCode), wantBody(rangeBody)}, wantHeaders...))
 		})
 	}
 }

@@ -1,0 +1,9 @@
+Bugfix: Return repository files with a fixed content type
+
+Rest-server did not set a content type when returning the config or a file
+stored in a repository. The content type of the response was guessed from the
+file content instead, so a file that starts with HTML markup was returned as
+`text/html`. Rest-server now returns these files as `application/octet-stream`
+and adds the header `X-Content-Type-Options: nosniff`.
+
+https://github.com/restic/rest-server/pull/440
