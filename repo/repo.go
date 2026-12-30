@@ -265,6 +265,14 @@ func (h *Handler) wrapFileWriter(r *http.Request, w io.Writer) (io.Writer, int, 
 	return h.opt.QuotaManager.WrapWriter(r, w)
 }
 
+// setFileHeaders sets a fixed content type for responses which return a file
+// stored in the repo. Otherwise net/http derives the content type from the
+// file content. It also tells clients to not guess the content type.
+func setFileHeaders(w http.ResponseWriter) {
+	w.Header().Set("Content-Type", mimeTypeFile)
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+}
+
 // checkConfig checks whether a configuration exists.
 func (h *Handler) checkConfig(w http.ResponseWriter, _ *http.Request) {
 	if h.opt.Debug {
@@ -278,6 +286,7 @@ func (h *Handler) checkConfig(w http.ResponseWriter, _ *http.Request) {
 		return
 	}
 
+	setFileHeaders(w)
 	w.Header().Add("Content-Length", fmt.Sprint(st.Size()))
 }
 
@@ -294,6 +303,7 @@ func (h *Handler) getConfig(w http.ResponseWriter, _ *http.Request) {
 		return
 	}
 
+	setFileHeaders(w)
 	_, _ = w.Write(bytes)
 }
 
@@ -359,6 +369,8 @@ func (h *Handler) deleteConfig(w http.ResponseWriter, _ *http.Request) {
 const (
 	mimeTypeAPIV1 = "application/vnd.x.restic.rest.v1"
 	mimeTypeAPIV2 = "application/vnd.x.restic.rest.v2"
+	// mimeTypeFile is the content type used for all files stored in a repo
+	mimeTypeFile = "application/octet-stream"
 )
 
 // listBlobs lists all blobs of a given type in an arbitrary order.
@@ -516,6 +528,7 @@ func (h *Handler) checkBlob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	setFileHeaders(w)
 	w.Header().Add("Content-Length", fmt.Sprint(st.Size()))
 }
 
@@ -539,6 +552,7 @@ func (h *Handler) getBlob(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	setFileHeaders(w)
 	wc := datacounter.NewResponseWriterCounter(w)
 	http.ServeContent(wc, r, "", time.Unix(0, 0), file)
 
