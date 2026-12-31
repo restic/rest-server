@@ -33,6 +33,7 @@ type Server struct {
 	PrometheusNoAuth     bool
 	Debug                bool
 	MaxRepoSize          int64
+	DiskReserveSize      int64
 	PanicOnError         bool
 	NoVerifyUpload       bool
 	GroupAccessibleRepos bool
@@ -40,6 +41,7 @@ type Server struct {
 
 	htpasswdFile *HtpasswdFile
 	quotaManager *quota.Manager
+	diskReserve  *quota.DiskReserve
 	fsyncWarning sync.Once
 }
 
@@ -96,6 +98,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		AppendOnly:      s.AppendOnly,
 		Debug:           s.Debug,
 		QuotaManager:    s.quotaManager, // may be nil
+		DiskReserve:     s.diskReserve,  // may be nil
 		PanicOnError:    s.PanicOnError,
 		NoVerifyUpload:  s.NoVerifyUpload,
 		FsyncWarning:    &s.fsyncWarning,
