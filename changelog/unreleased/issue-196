@@ -1,0 +1,14 @@
+Bugfix: Accept retried uploads of files that already exist
+
+If an upload succeeded on the server but the client did not receive the
+response, for example because the connection was interrupted, restic retried
+the upload and rest-server rejected it with "403 Forbidden" because the file
+already existed. In append-only mode the client also cannot delete the file
+before retrying, so the backup failed.
+
+Rest-server now accepts the upload of an already existing file if the content
+of the upload matches the file name (its SHA-256 hash). The existing file is
+not modified. Uploads with different content are still rejected. This check is
+not available if upload verification is disabled using `--no-verify-upload`.
+
+https://github.com/restic/rest-server/issues/196
