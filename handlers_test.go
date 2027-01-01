@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -12,11 +13,13 @@ import (
 	"path"
 	"path/filepath"
 	"reflect"
+	"sort"
 	"strings"
 	"sync"
 	"testing"
 
 	"github.com/minio/sha256-simd"
+	"github.com/restic/rest-server/repo"
 )
 
 func TestJoin(t *testing.T) {
@@ -630,6 +633,64 @@ func TestListWithUnexpectedFiles(t *testing.T) {
 
 		checkRequest(t, mux.ServeHTTP, req,
 			[]wantFunc{wantCode(http.StatusOK)})
+	}
+}
+
+func TestListBlobsV2(t *testing.T) {
+	mux, _, _, _, cleanup := createTestHandler(t, &Server{
+		AppendOnly: true,
+		NoAuth:     true,
+		Debug:      true,
+	})
+	defer cleanup()
+
+	// create the repo
+	checkRequest(t, mux.ServeHTTP,
+		newRequest(t, "POST", "/?create=true", nil),
+		[]wantFunc{wantCode(http.StatusOK)})
+
+	// upload blobs of different sizes, data is stored in hashed
+	// subdirectories while snapshots are stored directly in their directory
+	uploads := map[string][]string{
+		"data":      {"a", "some data blob", strings.Repeat("x", 4096)},
+		"snapshots": {"snapshot one", "the second snapshot"},
+	}
+
+	for objectType, contents := range uploads {
+		var want []repo.Blob
+		for _, content := range contents {
+			hash := sha256.Sum256([]byte(content))
+			id := hex.EncodeToString(hash[:])
+			checkRequest(t, mux.ServeHTTP,
+				newRequest(t, "POST", "/"+objectType+"/"+id, strings.NewReader(content)),
+				[]wantFunc{wantCode(http.StatusOK)})
+			want = append(want, repo.Blob{Name: id, Size: int64(len(content))})
+		}
+		sort.Slice(want, func(i, j int) bool { return want[i].Name < want[j].Name })
+
+		t.Run(objectType, func(t *testing.T) {
+			req := newRequest(t, "GET", "/"+objectType+"/", nil)
+			req.Header.Set("Accept", "application/vnd.x.restic.rest.v2")
+			rr := httptest.NewRecorder()
+			mux.ServeHTTP(rr, req)
+
+			if rr.Code != http.StatusOK {
+				t.Fatalf("wrong response code, want %v, got %v", http.StatusOK, rr.Code)
+			}
+			if ct := rr.Header().Get("Content-Type"); ct != "application/vnd.x.restic.rest.v2" {
+				t.Errorf("wrong content type, want %q, got %q", "application/vnd.x.restic.rest.v2", ct)
+			}
+
+			var got []repo.Blob
+			if err := json.Unmarshal(rr.Body.Bytes(), &got); err != nil {
+				t.Fatalf("decoding response %q failed: %v", rr.Body.Bytes(), err)
+			}
+			sort.Slice(got, func(i, j int) bool { return got[i].Name < got[j].Name })
+
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("wrong blob list, want:\n  %v\ngot:\n  %v", want, got)
+			}
+		})
 	}
 }
 
