@@ -37,11 +37,11 @@ Flags:
       --debug                        output debug messages
       --group-accessible-repos       let filesystem group be able to access repo files
   -h, --help                         help for rest-server
-      --htpasswd-file string         location of .htpasswd file (default: "<data directory>/.htpasswd)"
+      --htpasswd-file string         location of .htpasswd file (default: "<data directory>/.htpasswd")
       --listen string                listen address (default ":8000")
       --log filename                 write HTTP requests in the combined log format to the specified filename (use "-" for logging to stdout)
       --max-size int                 the maximum size of the repository in bytes
-      --no-auth                      disable .htpasswd authentication
+      --no-auth                      disable authentication
       --no-verify-upload             do not verify the integrity of uploaded data. DO NOT enable unless the rest-server runs on a very low-power device
       --path string                  data directory (default "/tmp/restic")
       --private-repos                users can only access their private repo
@@ -50,8 +50,8 @@ Flags:
       --proxy-auth-username string   specifies the HTTP header containing the username for proxy-based authentication
       --proxy-headers                trust proxy headers such as X-Forwarded-For (use when running behind a reverse proxy)
       --tls                          turn on TLS support
-      --tls-cert string              TLS certificate path
-      --tls-key string               TLS key path
+      --tls-cert string              TLS certificate path (default: "<data directory>/public_key")
+      --tls-key string               TLS key path (default: "<data directory>/private_key")
       --tls-min-ver string           TLS min version, one of (1.2|1.3) (default "1.2")
   -v, --version                      version for rest-server
 ```
@@ -72,7 +72,7 @@ If you want to disable authentication, you must add the `--no-auth` flag. If thi
 
 NOTE: In older versions of rest-server (up to 0.9.7), this flag does not exist and the server disables authentication if `.htpasswd` is missing or cannot be opened.
 
-By default the server uses HTTP protocol.  This is not very secure since with Basic Authentication, user name and passwords will be sent in clear text in every request.  In order to enable TLS support just add the `--tls` argument and add a private and public key at the root of your persistence directory. You may also specify private and public keys by `--tls-cert` and `--tls-key` and set the minimum TLS version to 1.3 using `--tls-min-ver 1.3`.
+By default the server uses HTTP protocol.  This is not very secure since with Basic Authentication, user name and passwords will be sent in clear text in every request.  In order to enable TLS support just add the `--tls` argument and add a private and public key at the root of your persistence directory (file names: `private_key` and `public_key`). You may also specify private and public keys by `--tls-cert` and `--tls-key` and set the minimum TLS version to 1.3 using `--tls-min-ver 1.3`.
 
 Signed certificate is normally required by the restic backend, but if you just want to test the feature you can generate password-less unsigned keys with the following command:
 
