@@ -37,7 +37,7 @@ Flags:
       --debug                        output debug messages
       --group-accessible-repos       let filesystem group be able to access repo files
   -h, --help                         help for rest-server
-      --htpasswd-file string         location of .htpasswd file (default: "<data directory>/.htpasswd)"
+      --htpasswd-file string         location of .htpasswd file (default: "<data directory>/.htpasswd")
       --listen string                listen address (default ":8000")
       --log filename                 write HTTP requests in the combined log format to the specified filename (use "-" for logging to stdout)
       --max-size int                 the maximum size of the repository in bytes
